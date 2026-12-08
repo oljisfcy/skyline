@@ -3,6 +3,7 @@ const scene = $('#scene');
 const rail = $('#rail');
 const track = $('#track');
 const theme = $('#theme');
+const voiceThemeVolume = .22;
 const lines = [
   '隐藏着黑暗力量的钥匙啊，',
   '在我面前显示真正的力量，',
@@ -10,13 +11,14 @@ const lines = [
   '封印解除！'
 ];
 let phase = 'welcome';
+let chantMode = 'finger';
 let selection = 0;
 let spoken = 0;
 let drag;
 let ignoreClickUntil = 0;
 let deckFrame;
 let emphasizedCards = [];
-const timers = new Map();
+const timers = new Set();
 const status = message => { $('#status').textContent = message; };
 const cardSrc = index => '素材/库洛牌/' + cards[index];
 const cardButtons = cards.map((name, index) => {
@@ -170,8 +172,9 @@ function setPhase(next) {
   document.body.dataset.phase = next;
   $('#flight').tabIndex = next === 'aim' ? 0 : -1;
   if (next === 'choose') trackDeckFocus();
-  $('#entrance').hidden = next !== 'welcome';
+  $('#entrance').hidden = !['welcome', 'mode'].includes(next);
   $('#welcome').hidden = next !== 'welcome';
+  $('#mode-choice').hidden = next !== 'mode';
   if (next !== 'read') {
     clearSwipe();
     $('#swipe-area').hidden = true;
@@ -276,71 +279,250 @@ document.addEventListener('ritual-phase', event => {
   if (event.detail === 'read') startKeyFilm();
   else keyFilm.classList.remove('playing');
 });
-function runTimer(timer) {
-  timer.started = performance.now();
-  const id = setTimeout(() => {
-    timers.delete(timer);
-    timer.action();
-  }, timer.remaining);
-  timers.set(timer, id);
-}
-
 function after(delay, action) {
-  const timer = { remaining: delay, action };
-  if (document.hidden) timers.set(timer, null);
-  else runTimer(timer);
+  const id = setTimeout(() => {
+    timers.delete(id);
+    action();
+  }, delay);
+  timers.add(id);
 }
-
-function enterDeck() {
-  setPhase('choose');
-  cardButtons[selection].focus({ preventScroll: true });
-}
-
 function confirmCard() {
   if (phase !== 'choose') return;
-  $('#flight-front').src = cardSrc(selection);
-  if (theme.readyState) theme.currentTime = 0;
-  if (!theme.muted) theme.play().catch(() => {});
+  const front = $('#flight-front');
+  front.src = cardSrc(selection);
+  voiceCharMs = 135;
+  theme.volume = chantMode === 'voice' ? voiceThemeVolume : 1;
+  $('#switch-finger').hidden = chantMode !== 'voice';
+  theme.currentTime = 0;
+  theme.play().catch(() => {});
   setPhase('read');
   document.body.classList.add('circle');
   renderLines();
+  if (chantMode === 'voice') startVoice();
+  else showSwipe();
 }
-
 function renderLines() {
+  voiceLetters = [];
   const textNodes = lines.slice(Math.max(0, spoken - 2), spoken + 1).map((line, index, shown) => {
     const text = document.createElement('p');
     if (index < shown.length - 1) text.className = 'said';
     const words = document.createElement('span');
-    words.textContent = line;
+    if (index === shown.length - 1 && chantMode === 'voice') {
+      voiceLetters = Array.from(line, character => {
+        const letter = document.createElement('span');
+        letter.className = 'spell-letter';
+        letter.textContent = character;
+        return letter;
+      });
+      words.append(...voiceLetters);
+    } else words.textContent = line;
     text.append(words);
     return text;
   });
   $('#lines').replaceChildren(...textNodes);
-  swipeArea.hidden = false;
-  status('从左向右划过咒语');
-  prepareSwipe();
+  if (chantMode === 'finger') prepareSwipe();
 }
-
 function advance() {
   if (phase !== 'read') return;
   spoken++;
   if (spoken < lines.length) {
     renderLines();
-    return;
+    if (voiceAnalysis) {
+      resetVoiceLine(voiceAnalysis);
+    }
   }
+  else {
+    stopVoice();
+    theme.volume = 1;
+    status('');
+    positionWandAtKey();
+    setPhase('key');
+    after(3500, () => setPhase('grow'));
+    after(4700, () => {
+      setPhase('aim');
+      status('点击卡牌施法');
+    });
+  }
+}
+const AudioEngine = window.AudioContext || window.webkitAudioContext;
+let voiceInput;
+let voiceContext;
+let voiceAnalysis;
+let voiceRequest = 0;
+let voiceLetters = [];
+let voiceCharMs = 135;
+
+function enterDeck(mode) {
+  if (phase !== 'mode') return;
+  chantMode = mode;
+  document.body.dataset.chant = mode;
   status('');
-  positionWandAtKey();
-  setPhase('key');
-  after(3500, () => setPhase('grow'));
-  after(4700, () => {
-    setPhase('aim');
-    status('点击卡牌施法');
-  });
+  setPhase('choose');
+  cardButtons[selection].focus({ preventScroll: true });
 }
 
-$('#start').onclick = enterDeck;
-$('#advance').onclick = advance;
+$('#start').onclick = () => {
+  $('#mode-status').textContent = '';
+  setPhase('mode');
+  $('#mode-voice').focus();
+};
+$('#mode-finger').onclick = () => enterDeck('finger');
+$('#mode-voice').onclick = () => requestMicrophone('mode');
 
+async function requestMicrophone(expectedPhase) {
+  const choosing = expectedPhase === 'mode';
+  const button = $(choosing ? '#mode-voice' : '#listen');
+  const message = choosing ? $('#mode-status') : $('#status');
+  if (!AudioEngine || !navigator.mediaDevices?.getUserMedia) {
+    message.textContent = '当前浏览器无法访问麦克风，可以用手指念咒。';
+    return;
+  }
+  const request = ++voiceRequest;
+  button.disabled = true;
+  message.textContent = '请在浏览器弹窗中允许麦克风。';
+  try {
+    voiceContext ??= new AudioEngine();
+    voiceContext.resume().catch(() => {});
+    const microphone = await navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: true, noiseSuppression: true }
+    });
+    if (request !== voiceRequest || phase !== expectedPhase || (!choosing && chantMode !== 'voice')) {
+      microphone.getTracks().forEach(track => track.stop());
+      return;
+    }
+    voiceInput = microphone;
+    if (choosing) {
+      microphone.getAudioTracks().forEach(track => { track.enabled = false; });
+      enterDeck('voice');
+    } else startVoice();
+  } catch {
+    if (request === voiceRequest) message.textContent = '麦克风未开启，可以重试或改用手指念咒。';
+  } finally {
+    button.disabled = false;
+  }
+}
+
+function stopVoice() {
+  voiceRequest++;
+  if (voiceAnalysis) {
+    clearInterval(voiceAnalysis.timer);
+    voiceAnalysis.source.disconnect();
+    voiceAnalysis.filter.disconnect();
+    voiceAnalysis = undefined;
+  }
+  voiceInput?.getTracks().forEach(track => track.stop());
+  voiceInput = undefined;
+  dimVoiceLetters(0);
+  $('#listen').textContent = '开启语音';
+}
+
+function showVoiceFailure(message) {
+  stopVoice();
+  status(message);
+  $('#switch-finger').hidden = false;
+}
+
+function resetVoiceLine(detector) {
+  detector.voiced = 0;
+  detector.lastVoice = 0;
+  detector.lastSample = 0;
+}
+
+function dimVoiceLetters(count) {
+  voiceLetters.forEach((letter, index) => letter.classList.toggle('voice-dim', index < count));
+}
+
+function sampleVoice(detector) {
+  if (voiceAnalysis !== detector) return;
+  if (detector.track.readyState !== 'live') {
+    showVoiceFailure('麦克风已断开，可以重试或改用手指念。');
+    return;
+  }
+  detector.analyser.getFloatTimeDomainData(detector.samples);
+  let sum = 0;
+  for (const amplitude of detector.samples) sum += amplitude * amplitude;
+  const level = Math.sqrt(sum / detector.samples.length);
+  const now = performance.now();
+  if (now < detector.readyAt) {
+    detector.noise = Math.min(detector.noise, level);
+    return;
+  }
+
+  const elapsed = detector.lastSample ? Math.min(64, now - detector.lastSample) : 0;
+  detector.lastSample = now;
+  const audible = level > Math.max(.0045, detector.noise * 2.8 + .0015);
+  if (audible) {
+    detector.voiced += elapsed;
+    detector.lastVoice = now;
+    const count = Math.floor(detector.voiced / voiceCharMs) + 1;
+    dimVoiceLetters(Math.min(voiceLetters.length, count));
+    return;
+  }
+  detector.noise += (level - detector.noise) * .035;
+  if (!detector.lastVoice) return;
+  const finalLine = spoken === lines.length - 1;
+  const minimumSpeech = finalLine ? 260 : 440;
+  const letters = lines[spoken].replace(/[，！]/g, '').length;
+  const expectedSpeech = Math.max(minimumSpeech, letters * voiceCharMs * .68);
+  // A shorter pause works once the voice has covered most of the line.
+  const pause = detector.voiced >= expectedSpeech ? 320 : 480;
+  if (now - detector.lastVoice < pause) return;
+  if (detector.voiced >= minimumSpeech) {
+    const pace = detector.voiced / letters;
+    voiceCharMs = Math.max(80, Math.min(260, voiceCharMs * .55 + pace * .45));
+    advance();
+  } else {
+    resetVoiceLine(detector);
+    dimVoiceLetters(0);
+  }
+}
+
+function startVoice() {
+  if (phase !== 'read' || chantMode !== 'voice' || voiceAnalysis) return;
+  const microphone = voiceInput?.getAudioTracks()[0];
+  if (microphone?.readyState !== 'live') {
+    showVoiceFailure('麦克风未开启，可以重试或改用手指念。');
+    return;
+  }
+  microphone.enabled = true;
+  voiceContext.resume().catch(() => {
+    if (voiceAnalysis?.track === microphone) showVoiceFailure('网页无法开始监听，请点「开启语音」重试。');
+  });
+  const source = voiceContext.createMediaStreamSource(voiceInput);
+  const filter = voiceContext.createBiquadFilter();
+  filter.type = 'highpass';
+  filter.frequency.value = 125;
+  const analyser = voiceContext.createAnalyser();
+  analyser.fftSize = 1024;
+  source.connect(filter).connect(analyser);
+  const detector = {
+    track: microphone, source, filter, analyser, samples: new Float32Array(analyser.fftSize),
+    readyAt: performance.now() + 260, noise: .004
+  };
+  resetVoiceLine(detector);
+  voiceAnalysis = detector;
+  status('请念出屏幕上的咒语');
+  $('#listen').textContent = '关闭语音';
+  detector.timer = setInterval(() => sampleVoice(detector), 32);
+}
+
+$('#listen').hidden = !AudioEngine;
+$('#listen').onclick = () => {
+  if (voiceAnalysis) {
+    stopVoice();
+    status('');
+  } else requestMicrophone('read');
+};
+$('#advance').onclick = advance;
+$('#switch-finger').onclick = () => {
+  stopVoice();
+  chantMode = 'finger';
+  document.body.dataset.chant = 'finger';
+  renderLines();
+  theme.volume = 1;
+  $('#switch-finger').hidden = true;
+  showSwipe();
+};
 function strike() {
   if (phase !== 'aim') return;
   const card = $('#flight').getBoundingClientRect();
@@ -382,69 +564,39 @@ $('#mute').onclick = () => {
   theme.muted = !theme.muted;
   $('#mute').setAttribute('aria-pressed', theme.muted);
   $('#mute').textContent = theme.muted ? '恢复音乐' : '静音';
-  if (theme.muted) theme.pause();
-  else if (phase !== 'choose' && !theme.ended) theme.play().catch(() => {});
+  if (!theme.muted && phase !== 'choose') theme.play().catch(() => {});
 };
 $('#reset').onclick = () => {
-  timers.forEach(id => clearTimeout(id));
+  timers.forEach(clearTimeout);
   timers.clear();
+  stopVoice();
   theme.pause();
   theme.currentTime = 0;
   spoken = 0;
   $('#wand-pivot').getAnimations().forEach(animation => animation.cancel());
   document.body.classList.remove('circle');
-  enterDeck();
+  setPhase('mode');
+  $('#mode-status').textContent = '';
   status('');
   renderDeck();
 };
-const pausedMedia = new Set();
-document.addEventListener('visibilitychange', () => {
-  document.body.classList.toggle('page-hidden', document.hidden);
-  if (document.hidden) {
-    for (const [timer, id] of timers) {
-      if (id === null) continue;
-      clearTimeout(id);
-      timer.remaining = Math.max(0, timer.remaining - (performance.now() - timer.started));
-      timers.set(timer, null);
-    }
-    for (const media of [theme]) {
-      if (media.paused || media.ended) continue;
-      pausedMedia.add(media);
-      media.pause();
-    }
-    return;
-  }
-  for (const timer of timers.keys()) runTimer(timer);
-  for (const media of pausedMedia) {
-    const canResume = media === theme ? !theme.muted && phase !== 'choose' : phase === 'read' || phase === 'key';
-    if (canResume) media.play().catch(() => {});
-  }
-  pausedMedia.clear();
-});
-window.addEventListener('pagehide', () => {
-  for (const media of [theme]) media.pause();
-});
+window.addEventListener('pagehide', stopVoice);
 
 function applySavedCardCrop() {
-  const defaults = { left: 3.2, right: 3.2, top: 1.6, bottom: 1.6, radius: 0 };
+  const defaults = { left: 3.2, right: 3.2 };
   let saved;
   try {
-    saved = JSON.parse(localStorage.getItem('xiaomi-fengyin-card-crop-v1'));
+    saved = JSON.parse(localStorage.getItem('clow-card-crop-v1'));
   } catch {
     // Use the default trim when browser storage is unavailable.
   }
   const crop = Object.fromEntries(Object.entries(defaults).map(([side, fallback]) => {
     const value = saved?.[side];
-    const limit = side === 'radius' ? 40 : 20;
-    return [side, Number.isFinite(value) ? Math.max(0, Math.min(value, limit)) : fallback];
+    return [side, Number.isFinite(value) ? Math.max(0, Math.min(value, 20)) : fallback];
   }));
   const visibleWidth = 100 - crop.left - crop.right;
-  const visibleHeight = 100 - crop.top - crop.bottom;
   scene.style.setProperty('--crop-left', (-100 * crop.left / visibleWidth) + '%');
-  scene.style.setProperty('--crop-top', (-100 * crop.top / visibleHeight) + '%');
   scene.style.setProperty('--crop-width', (10000 / visibleWidth) + '%');
-  scene.style.setProperty('--crop-height', (10000 / visibleHeight) + '%');
-  scene.style.setProperty('--crop-radius', crop.radius + 'px');
 }
 applySavedCardCrop();
 
@@ -530,6 +682,12 @@ function prepareSwipe() {
   demoFrame = requestAnimationFrame(demonstrate);
 }
 
+function showSwipe() {
+  swipeArea.hidden = false;
+  status('');
+  prepareSwipe();
+}
+
 function swipePoint(event) {
   const bounds = swipeArea.getBoundingClientRect();
   return { x: event.clientX - bounds.left, y: event.clientY - bounds.top, pressure: event.pressure };
@@ -571,7 +729,7 @@ swipeArea.onpointerup = event => {
 };
 window.addEventListener('resize', () => {
   if (phase === 'choose') trackDeckFocus(700);
-  if (phase === 'read' && !swipeFinishing) prepareSwipe();
+  if (phase === 'read' && chantMode === 'finger' && !swipeFinishing) prepareSwipe();
 });
 
 setPhase('welcome');
