@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>封印解除 · 库洛牌仪式</title>
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="wand.css">
+</head>
+<body data-phase="welcome">
+<main id="scene">
+<div class="scenery"></div><div id="stars"></div><div class="floor"><div id="circle"></div></div>
+
+<header><span class="mark">✧</span><h1>封印解除</h1><button id="mute" aria-pressed="false">静音</button><button id="reset">重来</button></header>
+<section id="entrance" hidden>
+<div class="entrance-card" id="welcome">
+<p class="entrance-star" aria-hidden="true">✧</p><h2>封印解除</h2>
+<button id="start" type="button">开始</button>
+</div>
+<div class="entrance-card" id="mode-choice" hidden>
+<h2>你想怎么念咒？</h2>
+<p>语音模式需要麦克风。网页会在本机检测声音和停顿，每念完一句就停一下。</p>
+<div class="controls"><button id="mode-voice" type="button">用语音念咒</button><button id="mode-finger" type="button">用手指念咒</button></div>
+<p id="mode-status" role="status"></p>
+</div>
+</section>
+<section id="picker" aria-label="选牌">
+<div class="lead"><p>CLOW CARDS</p><h2>选一张库洛牌</h2></div>
+<div id="rail"><div id="track"></div></div>
+</section>
+<div id="key" aria-hidden="true">
+<div id="key-film">
+<video id="key-intro" src="素材/key-intro.webm" preload="auto" muted playsinline></video>
+<video id="key-sway" src="素材/key-sway.webm" preload="auto" muted playsinline loop></video>
+</div>
+<svg viewBox="0 0 230 450" xmlns="http://www.w3.org/2000/svg">
+<defs><linearGradient id="gold"><stop stop-color="#f0a04a"/><stop offset=".5" stop-color="#fff7a2"/><stop offset="1" stop-color="#eb9c4b"/></linearGradient></defs>
+<path class="chain" d="M114 0Q109 74 121 153L124 197" stroke="#ffc672" stroke-width="4" stroke-dasharray="6 4" fill="none"/>
+<path d="M122 190v31" stroke="#713048" stroke-width="14"/><path d="M122 190v31" stroke="url(#gold)" stroke-width="9"/>
+<path d="M109 238q-35-52-68-18 9 5 14 15l-13 1q12 26 57 22z" fill="#fff1f8" stroke="#683052" stroke-width="3"/>
+<path d="M113 255q-5 22 2 48l-4 76 12 17 13-17-5-79q5-27-4-46z" fill="#e86e9c" stroke="#69314c" stroke-width="4"/>
+<path d="M122 274l-2 105" stroke="#ffbbcb" stroke-width="4" stroke-linecap="round"/>
+<path d="M102 262q-13-20-4-37 11-20 41-13 9 3 21 12l44 12-40 16-25-2q-12 25-37 12z" fill="url(#gold)" stroke="#773847" stroke-width="4" stroke-linejoin="round"/>
+<path d="M160 224l44 12-40 16-19-4z" fill="#f6a551" stroke="#893d4f" stroke-width="3"/>
+<path d="M106 229q11-14 31-9" stroke="#fff4b2" stroke-width="4" fill="none" stroke-linecap="round"/>
+<circle class="eye" cx="134" cy="231" r="6" fill="#d64676" stroke="#8d3859" stroke-width="2"/>
+<path d="M109 271h24l-2 12h-18zm1 106h26l-4 13-9 8-10-9z" fill="url(#gold)" stroke="#773847" stroke-width="3"/>
+</svg>
+</div>
+<div id="wand-magic" aria-hidden="true">
+  <svg id="wind-guides" width="0" height="0" aria-hidden="true">
+    <path d="M306 1010C-210 980 64 822 714 812C1080 807 988 640 541 597C206 565 261 449 479 396Q576 353 509 288"/>
+    <path d="M716 990C1060 920 907 893 327 791C-128 710 78 552 635 564C910 568 775 419 573 368Q469 325 490 290"/>
+    <path d="M378 1008C486 932 984 984 919 822C860 725 452 730 350 649C177 510 648 497 703 411Q720 350 527 298"/>
+    <path d="M870 1011C577 928 169 970 88 851C16 745 380 690 685 625C908 577 715 468 563 437Q428 399 481 293"/>
+    <path d="M449 1028C115 890 351 815 692 833C968 841 1010 728 818 658C631 595 174 614 235 466Q272 383 500 291"/>
+    <path d="M487 1005C728 986 966 887 846 776C747 689 235 711 203 627C170 532 590 466 680 423Q736 370 516 282"/>
+    <path d="M628 1022C847 952 617 878 291 863C-39 832 -59 747 224 701C512 659 849 649 827 543Q793 436 506 306"/>
+    <path d="M244 1012C80 898 218 858 639 754C865 693 897 613 637 584C351 550 282 523 348 435Q425 376 492 284"/>
+    <path d="M793 1009Q259 998 346 866C413 768 836 801 951 699C1074 575 441 547 457 467Q466 392 495 290"/>
+  </svg>
+  <canvas id="wand-wind" aria-hidden="true"></canvas>
+  <div id="wand-orb"></div>
+  <div id="wand-anchor">
+    <div id="wand-hover"><canvas id="key-turn" width="160" height="160"></canvas><div id="wand-pivot">
+      <svg id="wand-art" viewBox="0 0 124 374">
+        <g id="wand-short">
+          <g class="key-angle"><g id="key-profile">
+          <path d="M65 52l10 6-11 18-21 42-7-3 6-13-12-5 5-9 12 4 4-7-12-5 4-9 12 5z" fill="#b18734" stroke="#594027" stroke-width="2" stroke-linejoin="round"/>
+          <path d="M58 59q7 9 5 16L43 117l-6-2 19-43z" fill="#7c6028"/>
+          <path d="M59 30c14-4 28 4 34 19l-4 16-17 10-14-4-12-20z" fill="#ad8342" stroke="#684933" stroke-width="2"/>
+          <path d="M73 62c7 5 13 4 17 1l-9 10-15 2-10-8z" fill="#6c5936"/>
+          <path d="M83 44c8-10 18-3 24 8 5 8 10 21 9 25-2 4-14 0-23-2l-11-3c-9-3-7-18 1-28z" fill="#e73242" stroke="#793538" stroke-width="2.3"/>
+          <path d="M79 56c4 8 24 12 34 19-3 3-13 0-29-4-6-2-7-9-5-15z" fill="#ae2034"/>
+          <path d="M90 43c9 1 17 12 21 22-6-8-13-14-23-17-3-1-1-5 2-5z" fill="#ffe2c7"/>
+          <path d="M70 37c-7-6-20-7-30-12L17 15c-6-2-8 2-5 7l5 7c-6-2-8 0-5 6l11 12c-9-1-5 6 4 12l7 4c-6-1-4 2 2 8 6 5 16 7 21 4 14-1 21-14 19-25-1-5-3-9-6-13z" fill="#fff0d9" stroke="#716453" stroke-width="2.2"/>
+          <path d="M25 56c7 6 16 9 24 8 9 5 17 4 22 0-5 9-13 13-23 11l-12-5-4-5-8-5z" fill="#c4c9ae"/>
+          <ellipse cx="59" cy="52" rx="14" ry="14.8" fill="#db659d" stroke="#88515f" stroke-width="2"/>
+          <path d="M50 54c0 7 7 12 14 9 3-1 5-3 6-6-5 2-6-3-4-7-5 2-11 0-16 4z" fill="#b74480"/>
+          <ellipse cx="54" cy="46" rx="4.5" ry="4.9" fill="#ffeacb"/><circle cx="63" cy="43" r="2.7" fill="#fff2d8"/>
+          </g></g>
+        </g>
+        <g id="wand-long">
+          <g id="wand-shaft" stroke="#6b394d" stroke-linejoin="round">
+            <path d="M58 68q11-4 21 4c-5 18-8 35-8 57l-1 202H52l5-198c.3-22-1-42-5-52z" fill="#ed72aa" stroke-width="2.6"/>
+            <path d="M59 92c6-4 10-3 15 1l4-20-18-6-8 13z" fill="#de315b" stroke="none"/>
+            <path d="M61 102q3-4 4 2l-5 212q-2 3-4 .1z" fill="#ffdfdc" stroke="none"/>
+            <path d="M51 325l19 1 6 5-4 5-21-1-4-5z" fill="#d79a46" stroke-width="2"/>
+            <path d="M52 335l19 1-2 6 5 6-8 13-11-1-10-13 5-5z" fill="#dea04a" stroke-width="2"/>
+            <path d="M50 340l20 3m-23 3 25 4" fill="none" stroke-width="1.2"/>
+            <path d="M50 352l9-4 12 5-5 10-8 3z" fill="#d93351" stroke-width="1.7"/>
+            <path d="M56 354q4-2 4 2l-1 4q-3 2-4-1z" fill="#ffded3" stroke="none"/>
+          </g>
+          <path d="M34 40c16-11 37-5 49 6l7 20-19 12-20-2-18-14z" fill="#be873d" stroke="#694132" stroke-width="2.4"/>
+          <path d="M28 51c10-8 30 2 33 10l-4 13c-11 3-18-1-25-6z" fill="#482f37"/>
+          <path d="M50 72c7 1 13-6 18-5l8 5 4 10-6 4-4-4-15 5z" fill="#56343c"/>
+          <path d="M43 44c-12-2-23 3-35 11-4 3-3 7 3 9l27 8c8 3 13-7 11-11 4-6 1-16-6-17z" fill="#f05258" stroke="#803a40" stroke-width="2.2"/>
+          <path d="M8 61c7-4 25-3 40 4-2 7-4 9-10 8l-26-9z" fill="#bd2538"/>
+          <path d="M14 57c7-6 20-10 29-9 3 1 4 4 1 4-12 0-19 2-30 5z" fill="#fff0d6"/>
+          <path d="M64 35c9-5 21-7 32-12 8-3 17-7 23-11 6-4 8 3 3 9-4 5-10 9-18 14l14-4c5-1 6 3 1 8-6 6-12 9-20 14l9-2c4 0 4 3 1 7-4 4-12 9-19 13 7 2 8 7 3 9l-19 5c0-7-5-10-9-15-10-5-13-13-12-21 0-6 4-10 11-14z" fill="#fff3e4" stroke="#714e50" stroke-width="2" stroke-linejoin="round"/>
+          <path d="M66 69c13 1 19-3 29-11l14-7-8 10-11 10c7 2 8 7 3 9l-19 5c-1-6-4-10-8-16z" fill="#bfd0ce"/>
+          <path d="M96 46q16-5 23-13-2 6-4 7-9 7-18 12z" fill="#d2d9d5"/>
+          <ellipse cx="69" cy="52" rx="10.8" ry="11.9" fill="#f48cb9" stroke="#94536e" stroke-width="1.8"/>
+          <ellipse cx="69" cy="53" rx="7.4" ry="8" fill="#dd2b62"/><circle cx="65.5" cy="47.3" r="3" fill="#ffeed6"/>
+          <circle id="wand-tip" cx="7" cy="60" r="1" fill="none"/>
+          <circle id="wand-base" cx="59" cy="362" r="1" fill="none"/>
+        </g>
+      </svg>
+    </div></div>
+  </div>
+</div>
+<div id="flight" role="button" aria-label="点击卡牌施法" tabindex="-1"><div id="flight-rotor">
+<div class="card-art"><img id="flight-front" alt="选中的库洛牌"></div>
+<div class="card-art card-back"><img src="素材/库洛牌/0.jpg" alt=""></div>
+</div><div class="card-illumination" aria-hidden="true"><i></i><i></i><i></i><i></i>
+<canvas class="impact-air" aria-hidden="true"></canvas><span></span></div></div>
+<section id="chant" aria-label="咒语">
+<div id="lines" aria-live="polite"></div>
+<div id="swipe-area" hidden aria-label="从左到右划过咒语">
+<canvas id="swipe-ink" aria-hidden="true"></canvas>
+<span id="swipe-finger" aria-hidden="true" hidden><svg viewBox="0 0 72 92" focusable="false">
+  <path d="M22 89c1-7-1-11-6-17L5 57c-5-8 1-15 8-11 4 2 7 6 9 8L20 15c0-7 3-11 9-11s9 4 9 11l1 23c2-5 7-6 11-3 2 1 3 4 3 6 5-3 10 0 11 5v3c4 0 6 3 6 7-1 11-4 21-9 28l-1 5z" fill="#ffd0b6" stroke="#6c3856" stroke-width="3.5" stroke-linejoin="round"/>
+  <path d="M15 53c7 6 11 12 13 20m11-35 1 14m13-11v14m11-6-1 11" stroke="#d89486" stroke-width="2.4" stroke-linecap="round" fill="none"/>
+  <path d="M25 15c0-4 1-6 4-7m-4 12 1 19" stroke="#ffe9d1" stroke-width="2.3" stroke-linecap="round" fill="none"/>
+</svg></span>
+</div>
+</section>
+<footer>
+<div id="count" class="deck-count"><span id="count-current"></span><span class="count-divider">/</span><span id="count-total"></span></div>
+<p id="status" aria-live="polite"></p>
+<div class="controls"><button id="listen">开启语音</button><button id="switch-finger" hidden>改用手指念</button><button id="advance">读完这句</button></div>
+</footer>
+<audio id="theme" preload="auto" src="素材/theme.mp3"></audio>
+</main>
+<script src="cards.js"></script><script src="key-positions.js"></script><script src="ritual.js"></script><script src="wind.js"></script><script src="impact-air.js"></script>
+</body></html>

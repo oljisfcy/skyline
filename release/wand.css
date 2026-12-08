@@ -1,0 +1,139 @@
+#wand-magic, #wand-wind {
+  position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none;
+}
+#wand-magic { --wand-width: clamp(96px, 20vmin, 164px); z-index: 5; }
+#wand-wind {
+  visibility: hidden; opacity: 0;
+  transition: opacity .45s, visibility .45s;
+  filter: drop-shadow(0 0 5px #ffce705c);
+}
+#wind-guides { position: absolute; }
+body[data-phase=key] #wand-wind { opacity: .95; visibility: visible; }
+
+#wand-orb {
+  position: absolute; left: 50%; top: 29%; width: clamp(148px, 46vmin, 354px); aspect-ratio: 1;
+  border: 1px solid #e6feff; border-radius: 50%; translate: -50% -50%; opacity: 0;
+  background: radial-gradient(circle at 47% 43%, #f1ffff 8%, #d9fdff 64%, #a3f5ff 90%, #72ddff 100%);
+  box-shadow: 0 0 13px #b1f9ff, 0 0 37px 11px #46aaff, 0 0 89px 26px #153dffb8;
+}
+body[data-phase=key] #wand-orb { animation: orb-form 1.08s ease-out both; }
+body[data-phase=grow] #wand-orb { animation: orb-release .93s ease-out both; }
+@keyframes orb-form {
+  0%, 14% { opacity: 0; scale: .18; }
+  74% { opacity: .96; scale: 1.07; }
+  100% { opacity: .99; scale: 1; }
+}
+@keyframes orb-release {
+  from { opacity: .99; scale: 1; }
+  to { opacity: 0; scale: 1.43; }
+}
+
+#wand-anchor {
+  position: absolute; left: 50%; top: 29%; opacity: 0;
+  transition: opacity .35s ease, left 1.08s ease, top 1.08s ease;
+}
+#wand-hover { position: absolute; width: var(--wand-width); translate: -58.06% -14.17%; }
+#wand-art {
+  display: block; width: 100%; overflow: visible;
+  transform: rotate(15deg); transform-origin: 58.06% 14.17%;
+  filter: drop-shadow(0 0 9px #ffd1e28c);
+}
+#key-turn {
+  position: absolute; left: 58.06%; top: 14.17%; width: 120%; aspect-ratio: 1;
+  translate: -50% -50%; opacity: 0; transition: opacity .35s ease;
+}
+#wand-short { opacity: 0; }
+#wand-long { opacity: 1; }
+#wand-shaft { transform-origin: 53% 20%; transition: transform 1.14s cubic-bezier(.21,.62,.29,1); }
+body:is([data-phase=key], [data-phase=grow], [data-phase=aim], [data-phase=hit]) #wand-anchor { opacity: 1; }
+body[data-phase=key] #wand-anchor { animation: key-lift .78s ease-out both; }
+body[data-phase=key] #wand-short { opacity: 1; }
+body[data-phase=key] #wand-long { opacity: 0; }
+body[data-phase=key] #wand-shaft { transform: scaleY(.14); transition: none; }
+body[data-phase=key] #wand-magic.sprite-loaded #key-turn { opacity: 1; animation: key-cast .8s ease both; }
+body[data-phase=key] #wand-magic.sprite-loaded #wand-art { opacity: 0; }
+body[data-phase=key] #wand-magic.sprite-loaded #key-turn.blue-frame { animation: none; filter: drop-shadow(0 0 7px #24b2f1); }
+body[data-phase=grow] #wand-art { animation: growing-art 1.15s cubic-bezier(.18,.6,.25,1) both; }
+@keyframes growing-art {
+  from { transform: rotate(15deg) scale(.58); opacity: 0; }
+  35% { opacity: 1; }
+  to { transform: rotate(15deg) scale(1); opacity: 1; }
+}
+@keyframes key-lift {
+  0% { transform: translate(var(--key-x, 0px), var(--key-y, 0px)) scale(var(--key-scale, .7)); opacity: 0; }
+  32% { opacity: 1; }
+  100% { transform: none; }
+}
+@keyframes key-cast {
+  0%, 22% { filter: sepia(0) saturate(1) hue-rotate(0deg) brightness(1) drop-shadow(0 0 6px #ffd6a880); }
+  100% { filter: sepia(1) saturate(3.5) hue-rotate(151deg) brightness(1.19) drop-shadow(0 0 7px #26baff); }
+}
+body:is([data-phase=grow], [data-phase=aim], [data-phase=hit], [data-phase=done]) #wand-anchor {
+  left: calc(50% + min(31vw, 195px)); top: calc(44% + var(--wand-width) * .081);
+}
+body[data-phase=done] #wand-anchor { opacity: 0; }
+body[data-phase=key] #key { animation: none; opacity: 0; transition: opacity .34s ease-out; }
+
+#flight, body[data-phase=done] #flight { left: 50%; top: 44%; transform: translate(-50%, -50%); }
+#flight { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+#flight:focus:not(:focus-visible) { outline: none; }
+#flight:focus-visible { outline: 2px solid #fff0bc; outline-offset: 5px; }
+body[data-phase=aim] #flight { cursor: pointer; }
+.card-illumination { position: absolute; inset: 0; visibility: hidden; pointer-events: none; }
+.card-illumination span {
+  position: absolute; inset: 0; border-radius: var(--crop-radius, 0);
+  background: #aafaff; box-shadow: 0 0 24px #16dcff, 0 0 48px #4195ff; opacity: 0;
+}
+.card-illumination span::after {
+  content: ""; position: absolute; inset: 0; border: 2px solid #f8ffff; border-radius: inherit;
+  box-shadow: 0 0 16px 3px #e0fbff; opacity: 0;
+}
+.card-illumination i {
+  /* Start just outside the diagonal of the 0.445-aspect card. */
+  position: absolute; left: 50%; top: 50%; width: 252%; aspect-ratio: 1;
+  translate: -50% -50%; opacity: 0;
+  filter: drop-shadow(0 0 5px #f8ffff) drop-shadow(0 0 13px #9fd8ff);
+}
+.card-illumination i::before, .card-illumination i::after {
+  content: ""; position: absolute; inset: 0; border-radius: 50%;
+}
+/* A single luminous band: the soft tint shares the white core's radius. */
+.card-illumination i::before {
+  background: conic-gradient(from 15deg,
+    #fff5fa, #fffbe9, #effbff, #f6f0ff, #effff6, #fff5fa);
+  mask-image: radial-gradient(circle closest-side,
+    transparent 96%, #000 97.2% 98.6%, transparent 99.7%);
+}
+.card-illumination i::after {
+  background: conic-gradient(from 15deg,
+    #ffc9e5, #fff0b8, #bfeeff, #ded0ff, #c7ffe4, #ffc9e5);
+  mask-image: radial-gradient(circle closest-side,
+    transparent 94%, #000 97.2% 98.6%, transparent);
+  filter: blur(6px); opacity: .55;
+}
+.card-illumination i:nth-child(2) { --wave-delay: -.42s; }
+.card-illumination i:nth-child(3) { --wave-delay: -.84s; }
+.card-illumination i:nth-child(4) { --wave-delay: -1.26s; }
+body[data-phase=done] .card-illumination { visibility: visible; }
+body[data-phase=done] .card-illumination span { opacity: 1; transition: opacity .16s ease; }
+body[data-phase=done] .card-illumination span::after { animation: edge-flash .53s ease-out; }
+body[data-phase=done] .card-illumination i { animation: card-waves 1.68s var(--wave-delay, 0s) linear infinite; }
+body[data-phase=done] .card-illumination i::before,
+body[data-phase=done] .card-illumination i::after { animation: wave-colors 5s linear infinite; }
+@keyframes edge-flash { 0%, 21% { opacity: .96; } 100% { opacity: 0; } }
+@keyframes card-waves {
+  0% { transform: scale(1); opacity: 0; }
+  8% { opacity: 1; }
+  48% { opacity: .85; }
+  100% { transform: scale(3.2); opacity: 0; }
+}
+@keyframes wave-colors { to { transform: rotate(360deg); } }
+.impact-air {
+  position: absolute; width: 100vw; height: 100vh; left: 50%; top: 50%;
+  translate: -50% -50%; pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #wand-magic *, .card-illumination * { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+  #wand-wind, .impact-air, .card-illumination i { display: none; }
+}
