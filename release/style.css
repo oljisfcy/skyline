@@ -34,14 +34,13 @@ footer{position:absolute;z-index:10;inset:auto 3% max(12px,env(safe-area-inset-b
 #key{position:absolute;pointer-events:none;opacity:0}#key{top:-6vh;left:50%;width:min(56vw,28vh);transform-origin:50% 0;transform:translateX(-50%);filter:drop-shadow(0 0 15px #ffa9bd50)}#key svg{display:block;width:100%}body:is([data-phase=read],[data-phase=key]) #key{opacity:1;animation:swing 3.7s ease-in-out infinite alternate}@keyframes swing{from{transform:translateX(-50%) rotate(-7deg)}to{transform:translateX(-50%) rotate(7deg)}}body[data-phase=key] .eye{fill:#fff5ca;filter:drop-shadow(0 0 9px #ffd0ae)}body[data-phase=key] .chain{opacity:0;transition:opacity .6s}body[data-phase=key] #key svg{transform:scaleY(1.28);transform-origin:50% 50%;transition:transform .9s}
 #chant{pointer-events:none;display:none;position:absolute;z-index:5;inset:42% 5% auto;text-align:center;font:clamp(18px,5vw,40px)/1.35 KaiTi,STKaiti,"Kaiti SC",serif;color:var(--pink);text-shadow:0 0 15px #ffaecd,0 0 5px #71395e}body[data-phase=read] #chant{display:block}#lines p{margin:.18em 0;animation:reveal .6s ease both}#lines .said{opacity:.5;font-size:.72em}#lines .said:last-child{opacity:1}@keyframes reveal{from{transform:translateY(12px);color:#ffe5ef30}to{transform:none;color:inherit}}
 #flight{visibility:hidden;position:absolute;z-index:3;left:50%;top:38%;width:min(31vw,19vh);transform:translate(-50%,-50%);perspective:900px;filter:drop-shadow(0 0 21px #f6a6c790);transition:transform 1.55s,top 1.55s}body:is([data-phase=aim],[data-phase=hit],[data-phase=done]) #flight{visibility:visible}@keyframes spin{to{transform:rotateY(360deg)}}
-body:not([data-phase=choose]) #picker,body:not([data-phase=read]) #listen,body:not([data-phase=read]) #advance{display:none}body[data-phase=aim] #scene{cursor:crosshair}@media(max-height:520px){#picker{inset:13% 0 17%}.lead h2{font-size:18px}#chant{font-size:17px}}
+body:not([data-phase=choose]) #picker,body:not([data-phase=read]) #advance{display:none}body[data-phase=aim] #scene{cursor:crosshair}@media(max-height:520px){#picker{inset:13% 0 17%}.lead h2{font-size:18px}#chant{font-size:17px}}
 @media(max-width:620px){:root{--step:67vw;--card:calc(var(--step)*.91)}}
 .floor{display:block}#circle{position:absolute;left:50%;top:50%;width:min(92vw,90vh);translate:-50% -50%}
 /* The deck fills its stage. Only the buttons catch taps in the overlay. */
 #picker { grid-template-rows: auto minmax(0, 1fr); inset-block-end: 10%; }
 #key {
   top: 0; left: 0; width: 100%; height: 100%; transform: none; filter: none;
-  mix-blend-mode: screen;
 }
 body:is([data-phase=read], [data-phase=key]) #key { animation: none; }
 #key svg {
@@ -51,15 +50,12 @@ body:is([data-phase=read], [data-phase=key]) #key { animation: none; }
 #key-film { position: absolute; inset: 0; opacity: 0; }
 #key-film.playing { opacity: 1; }
 #key-film.playing + svg { visibility: hidden; }
-#key-film video {
+#key-film canvas {
   position: absolute; left: 50%; top: -12%; width: min(100%, 120vh); height: 81%;
   object-fit: contain; transform: translateX(-50%);
 }
-#key-sway { visibility: hidden; }
-#key-film.swaying #key-sway { visibility: visible; }
-#key-film.swaying #key-intro { visibility: hidden; }
 @media (max-width: 550px) {
-  #key-film video { top: -17%; width: 130%; height: 87%; }
+  #key-film canvas { top: -17%; width: 130%; height: 87%; }
 }
 
 /* Trim the scanned margins and make both faces share square corners. */
@@ -99,19 +95,13 @@ body[data-phase=aim] #flight-rotor { animation: spin .49s linear 1.15s infinite;
 .entrance-card p { color: #f1d4e4; line-height: 1.6; }
 .entrance-card .entrance-star { font-size: 2.7rem; line-height: 1; margin: 0 0 1rem; color: #ffdba0; text-shadow: 0 0 18px #ed9ac7; }
 .entrance-card .controls button, #start { min-height: 44px; font-size: .92rem; }
-#mode-status { margin: .8rem 0 0; font-size: .83rem; }
-#mode-status:empty { display: none; }
-body:is([data-phase=welcome],[data-phase=mode]) :is(header,footer),
-body[data-chant=finger] #listen,
-body:not([data-phase=read]) #switch-finger { display: none; }
+body[data-phase=welcome] :is(header,footer) { display: none; }
 #swipe-area { position: absolute; z-index: 1; pointer-events: auto; inset: auto 0 -.32em; height: 2.15em; touch-action: none; cursor: crosshair; }
 #swipe-area canvas { width: 100%; height: 100%; display: block; }
 #swipe-finger { position: absolute; pointer-events: none; width: clamp(28px, 5vw, 43px); height: auto; translate: -40.3% -4.3%; filter: drop-shadow(0 3px 6px #160f2e85); }
 #swipe-finger svg { display: block; width: 100%; }
 
 #lines p:last-child span { display: inline-block; }
-.spell-letter { transition: opacity .16s ease-out; }
-.spell-letter.voice-dim { opacity: .62; }
 
 /* Feather the scan's opaque square edge, then let the ground glow beyond it. */
 #circle { isolation: isolate; }
@@ -189,7 +179,7 @@ footer p:empty { display: none; }
   outline: 2px solid #fff0bc;
   outline-offset: 3px;
 }
-#start, #mode-voice, #advance {
+#start, #advance {
   border-color: #f7d398;
   color: #352038;
   background: linear-gradient(178deg, #ffeac3, #efc27e 100%);
@@ -205,7 +195,6 @@ footer p:empty { display: none; }
   border: 1px solid currentColor;
   rotate: 45deg;
 }
-#mode-voice:disabled { opacity: .65; cursor: wait; }
 .entrance-card {
   position: relative;
   border: 1px solid var(--trim-line);
@@ -230,7 +219,21 @@ footer p:empty { display: none; }
   background: linear-gradient(90deg, transparent, #e4b5838a);
 }
 .deck-count::after { transform: scaleX(-1); }
-body[data-chant=voice] #lines p:not(.said) { animation-duration: .22s; }
-@media (prefers-reduced-motion: reduce) {
-  body[data-chant=voice] #lines p { animation: none; }
+
+html, body, canvas { touch-action: none; }
+
+@media (max-width: 760px) {
+  :root {
+    --host-top-safe: calc(clamp(64px, 16.5vw, 76px) + env(safe-area-inset-top, 0px));
+  }
+  header { inset-block-start: var(--host-top-safe); }
+  #picker { inset-block-start: calc(var(--host-top-safe) + 48px); }
+  #entrance { padding-block-start: max(24px, var(--host-top-safe)); }
+}
+
+body.page-hidden :is(#stars i, #wand-magic *, #key svg, #flight-rotor, .card-illumination *),
+body.page-hidden #circle::before,
+body.page-hidden .card-illumination *::before,
+body.page-hidden .card-illumination *::after {
+  animation-play-state: paused;
 }

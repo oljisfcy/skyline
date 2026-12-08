@@ -16,12 +16,6 @@
 <p class="entrance-star" aria-hidden="true">✧</p><h2>封印解除</h2>
 <button id="start" type="button">开始</button>
 </div>
-<div class="entrance-card" id="mode-choice" hidden>
-<h2>你想怎么念咒？</h2>
-<p>语音模式需要麦克风。网页会在本机检测声音和停顿，每念完一句就停一下。</p>
-<div class="controls"><button id="mode-voice" type="button">用语音念咒</button><button id="mode-finger" type="button">用手指念咒</button></div>
-<p id="mode-status" role="status"></p>
-</div>
 </section>
 <section id="picker" aria-label="选牌">
 <div class="lead"><p>CLOW CARDS</p><h2>选一张库洛牌</h2></div>
@@ -29,8 +23,7 @@
 </section>
 <div id="key" aria-hidden="true">
 <div id="key-film">
-<video id="key-intro" src="素材/key-intro.webm" preload="auto" muted playsinline></video>
-<video id="key-sway" src="素材/key-sway.webm" preload="auto" muted playsinline loop></video>
+<canvas id="key-frame" width="320" height="240"></canvas>
 </div>
 <svg viewBox="0 0 230 450" xmlns="http://www.w3.org/2000/svg">
 <defs><linearGradient id="gold"><stop stop-color="#f0a04a"/><stop offset=".5" stop-color="#fff7a2"/><stop offset="1" stop-color="#eb9c4b"/></linearGradient></defs>
@@ -127,9 +120,9 @@
 <footer>
 <div id="count" class="deck-count"><span id="count-current"></span><span class="count-divider">/</span><span id="count-total"></span></div>
 <p id="status" aria-live="polite"></p>
-<div class="controls"><button id="listen">开启语音</button><button id="switch-finger" hidden>改用手指念</button><button id="advance">读完这句</button></div>
+<div class="controls"><button id="advance">读完这句</button></div>
 </footer>
-<audio id="theme" preload="auto" src="素材/theme.mp3"></audio>
+<audio id="theme" preload="none" src="素材/theme.mp3"></audio>
 </main>
 <script src="cards.js"></script><script src="key-positions.js"></script><script src="ritual.js"></script><script src="wind.js"></script><script src="impact-air.js"></script>
 </body></html>
