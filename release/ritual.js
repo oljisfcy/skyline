@@ -303,7 +303,7 @@ function confirmCard() {
 }
 function renderLines() {
   voiceLetters = [];
-  const textNodes = lines.slice(Math.max(0, spoken - 2), spoken + 1).map((line, index, shown) => {
+  const textNodes = lines.slice(0, spoken + 1).map((line, index, shown) => {
     const text = document.createElement('p');
     if (index < shown.length - 1) text.className = 'said';
     const words = document.createElement('span');

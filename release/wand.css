@@ -72,7 +72,6 @@ body:is([data-phase=grow], [data-phase=aim], [data-phase=hit], [data-phase=done]
   left: calc(50% + min(31vw, 195px)); top: calc(44% + var(--wand-width) * .081);
 }
 body[data-phase=done] #wand-anchor { opacity: 0; }
-body[data-phase=key] #key { animation: none; opacity: 0; transition: opacity .34s ease-out; }
 
 #flight, body[data-phase=done] #flight { left: 50%; top: 44%; transform: translate(-50%, -50%); }
 #flight { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
